@@ -34,7 +34,7 @@
   #celTitulo svg { width: 3.4vh; height: 3.4vh; margin-right: 1vw; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
   .cel { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; font-size: 3.6vh; line-height: 1.2; margin-bottom: .3vh; }
   .cel .c { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 14vh; font-weight: 700; }
-  .cel .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cel .t { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
   .cel.hoy { font-weight: 700; }
   .m-noche #celebraciones { background: rgba(255,255,255,.06); }
   .concel.conimportante #celebraciones { padding: 1vh 1.4vw; }
@@ -672,7 +672,7 @@ setInterval(siguienteFoto, CONFIG.SEGUNDOS_POR_FOTO * 1000);
 /* ---------- Actualización automática ----------
    Cada 10 minutos mira si GitHub tiene una versión nueva de esta página.
    Si la hay, se recarga sola conservando los datos privados (lo que va tras #). */
-var VERSION_PAGINA = '2026-11-30-a';
+var VERSION_PAGINA = '2026-11-30-b';
 function comprobarVersion() {
   if (!/^https?:/.test(location.protocol)) return;
   pedir(location.pathname + '?comprobar=' + new Date().getTime(), function (t) {
