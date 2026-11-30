@@ -669,6 +669,20 @@ setInterval(cargarAvisos, CONFIG.MINUTOS_ENTRE_ACTUALIZACIONES * 60000);
 setInterval(cargarFotos, CONFIG.MINUTOS_ENTRE_ACTUALIZACIONES * 60000);
 setInterval(cargarTiempo, 30 * 60000);
 setInterval(siguienteFoto, CONFIG.SEGUNDOS_POR_FOTO * 1000);
+/* ---------- Actualización automática ----------
+   Cada 10 minutos mira si GitHub tiene una versión nueva de esta página.
+   Si la hay, se recarga sola conservando los datos privados (lo que va tras #). */
+var VERSION_PAGINA = '2026-11-30-a';
+function comprobarVersion() {
+  if (!/^https?:/.test(location.protocol)) return;
+  pedir(location.pathname + '?comprobar=' + new Date().getTime(), function (t) {
+    var m = t.match(/var VERSION_PAGINA = '([^']+)'/);
+    if (m && m[1] !== VERSION_PAGINA) location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]) + location.hash);
+  });
+}
+setInterval(comprobarVersion, 10 * 60000);
+setTimeout(comprobarVersion, 60000);
+
 // Recarga completa cada 6 horas para recoger cambios en esta página
 setTimeout(function () { if (navigator.onLine !== false) location.reload(); }, 6 * 3600000);
 </script>
