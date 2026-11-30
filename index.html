@@ -15,6 +15,18 @@
   }
   #app { height: 100%; box-sizing: border-box; padding: 4vh 4vw; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
   #arriba { -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex; min-height: 0; }
+  #importante { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: none; -webkit-align-items: center; align-items: center; margin-top: 2.5vh; padding: 2.2vh 2.4vw; border-radius: 2.4vh; background: #FFD54A; color: #2B2100; }
+  #importante.visible { display: -webkit-flex; display: flex; }
+  #impIcono { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 9vh; height: 9vh; line-height: 9vh; border-radius: 50%; background: #2B2100; color: #FFD54A; text-align: center; font-size: 6.5vh; font-weight: 700; margin-right: 2.4vw; }
+  #impCuerpo { min-width: 0; }
+  #impTitulo { font-size: 3.2vh; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: .4vh; }
+  #impTexto { font-size: 5.4vh; font-weight: 700; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .conimportante #hora { font-size: 21vh; margin: .6vh 0 .6vh -.5vh; }
+  .conimportante #dia { font-size: 7.5vh; }
+  .conimportante #fecha { font-size: 4.8vh; }
+  .conimportante #tiempo { margin-top: 1.6vh; }
+  .m-noche #importante { background: #4A3A0E; color: #F3DFA8; }
+  .m-noche #impIcono { background: #F3DFA8; color: #4A3A0E; }
   #izq { -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; min-width: 0; overflow: hidden; }
   #der { width: 40vw; margin-left: 3vw; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
 
@@ -113,6 +125,7 @@
       </div>
     </div>
   </div>
+  <div id="importante"><div id="impIcono">!</div><div id="impCuerpo"><div id="impTitulo"></div><div id="impTexto"></div></div></div>
   <div id="estado"></div>
 </div>
 <div id="alerta"><div id="alertaIcono"></div><div id="alertaTitulo"></div><div id="alertaTexto"></div></div>
@@ -144,7 +157,8 @@ var CONFIG = {
   // Nombre secreto del tema de ntfy, el mismo que en avisos-puerta.yaml. Vacío = desactivado.
   AVISOS_PUERTA_TEMA: '',
   SEGUNDOS_ALERTA: 60,     // la alerta se quita sola pasado este tiempo, o tocando la pantalla
-  MINUTOS_ANTES_DE_QUITAR: 30   // un aviso desaparece este tiempo después de su hora
+  MINUTOS_ANTES_DE_QUITAR: 30,  // un aviso desaparece este tiempo después de su hora
+  MINUTOS_POR_IMPORTANTE: 5     // si hay varios avisos 'importante', cambian cada este tiempo
 };
 /* ===================================================================== */
 
@@ -175,6 +189,7 @@ var T = {
     descansar: 'Es hora de descansar.',
     hoy: 'Hoy',
     manana: 'Mañana',
+    importante: 'Importante',
     tranquilo: 'Hoy no hay nada apuntado. Día tranquilo.',
     grados: 'grados',
     cielo: { sol: 'Hace sol', despejado: 'Cielo despejado', nubes: 'Algunas nubes', nublado: 'Está nublado', niebla: 'Hay niebla', lluvia: 'Llueve', nieve: 'Nieva', tormenta: 'Hay tormenta' },
@@ -196,6 +211,7 @@ var T = {
     descansar: 'És hora de descansar.',
     hoy: 'Avui',
     manana: 'Demà',
+    importante: 'Important',
     tranquilo: 'Avui no hi ha res apuntat. Dia tranquil.',
     grados: 'graus',
     cielo: { sol: 'Fa sol', despejado: 'Cel serè', nubes: 'Alguns núvols', nublado: 'Està ennuvolat', niebla: 'Hi ha boira', lluvia: 'Plou', nieve: 'Neva', tormenta: 'Hi ha tempesta' },
@@ -355,20 +371,24 @@ function ordenar(lista) {
 }
 
 function pintarAvisos() {
-  var d = new Date(), ahora = d.getHours() * 60 + d.getMinutes(), lista = [], manana = [], i;
+  var d = new Date(), ahora = d.getHours() * 60 + d.getMinutes(), lista = [], manana = [], importantes = [], importante = '', i;
   var dm = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12, 0);
   for (i = 1; i < filasAvisos.length; i++) {
     var f = filasAvisos[i];
     if (!f || !f[2]) continue;
+    if (/^importante?$/.test(sinAcentos(f[0] || ''))) { importantes.push(f[2]); continue; }
     var mi = minutosDe(f[1] || '');
     if (esHoy(f[0] || '', d) && !(mi !== null && ahora > mi + CONFIG.MINUTOS_ANTES_DE_QUITAR)) lista.push({ min: mi, texto: f[2], pasado: false });
     if (!esDiario(f[0] || '') && esHoy(f[0] || '', dm)) manana.push({ min: mi, texto: f[2], pasado: false });
   }
   ordenar(lista); ordenar(manana);
+  // Varios avisos importantes: se van turnando, uno cada MINUTOS_POR_IMPORTANTE.
+  if (importantes.length) importante = importantes[Math.floor(d.getTime() / (CONFIG.MINUTOS_POR_IMPORTANTE * 60000)) % importantes.length];
 
   // Cuántos caben: depende de si hay foto y de si hay avisos para mañana.
   var hayFoto = !!(fotos && fotos.length), hayManana = manana.length > 0;
   var maximo = hayFoto ? (hayManana ? 2 : 3) : (hayManana ? 3 : 4);
+  if (importante && hayFoto) maximo = Math.max(1, maximo - 1);
   manana = manana.slice(0, hayFoto ? 1 : 2);
   while (lista.length > maximo) {
     var quitado = false;
@@ -376,6 +396,11 @@ function pintarAvisos() {
     if (!quitado) break;
   }
   lista = lista.slice(0, maximo);
+
+  document.body.className = document.body.className.replace(/\s*conimportante/g, '') + (importante ? ' conimportante' : '');
+  $('importante').className = importante ? 'visible' : '';
+  $('impTitulo').innerHTML = escapar(L.importante);
+  $('impTexto').innerHTML = escapar(importante);
 
   $('hoyTitulo').innerHTML = L.hoy;
   var html = '';
