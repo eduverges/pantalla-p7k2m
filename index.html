@@ -214,7 +214,7 @@ var T = {
     hoy: 'Hoy',
     manana: 'Mañana',
     importante: 'Importante',
-    celebraciones: 'Celebraciones',
+    celebraciones: 'Hoy celebramos',
     tranquilo: 'Hoy no hay nada apuntado. Día tranquilo.',
     grados: 'grados',
     cielo: { sol: 'Hace sol', despejado: 'Cielo despejado', nubes: 'Algunas nubes', nublado: 'Está nublado', niebla: 'Hay niebla', lluvia: 'Llueve', nieve: 'Nieva', tormenta: 'Hay tormenta' },
@@ -237,7 +237,7 @@ var T = {
     hoy: 'Avui',
     manana: 'Demà',
     importante: 'Important',
-    celebraciones: 'Celebracions',
+    celebraciones: 'Avui celebrem',
     tranquilo: 'Avui no hi ha res apuntat. Dia tranquil.',
     grados: 'graus',
     cielo: { sol: 'Fa sol', despejado: 'Cel serè', nubes: 'Alguns núvols', nublado: 'Està ennuvolat', niebla: 'Hi ha boira', lluvia: 'Plou', nieve: 'Neva', tormenta: 'Hi ha tempesta' },
@@ -425,7 +425,7 @@ function pintarAvisos() {
     if (!f || !f[2]) continue;
     if (/^importante?$/.test(sinAcentos(f[0] || ''))) { importantes.push(f[2]); continue; }
     var kc = diasHastaCelebracion(f[0] || '', d);
-    if (kc >= 0) { celebraciones.push({ k: kc, texto: f[2] }); continue; }
+    if (kc >= 0) { if (kc === 0) celebraciones.push({ k: kc, texto: f[2] }); continue; }
     var mi = minutosDe(f[1] || '');
     if (esHoy(f[0] || '', d) && !(mi !== null && ahora > mi + CONFIG.MINUTOS_ANTES_DE_QUITAR)) lista.push({ min: mi, texto: f[2], pasado: false });
     if (!esDiario(f[0] || '') && esHoy(f[0] || '', dm)) manana.push({ min: mi, texto: f[2], pasado: false });
@@ -458,8 +458,7 @@ function pintarAvisos() {
   $('celTitulo').innerHTML = ICONOS.regalo + '<span>' + escapar(L.celebraciones) + '</span>';
   var hc = '';
   for (i = 0; i < celebraciones.length; i++) {
-    hc += '<div class="cel' + (celebraciones[i].k === 0 ? ' hoy' : '') + '"><span class="c">' + escapar(cuandoCelebracion(celebraciones[i].k, d)) +
-      '</span><span class="t">' + escapar(celebraciones[i].texto) + '</span></div>';
+    hc += '<div class="cel hoy"><span class="t">' + escapar(celebraciones[i].texto) + '</span></div>';
   }
   $('celLista').innerHTML = hc;
 
