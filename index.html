@@ -37,17 +37,6 @@
   .cel .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cel.hoy { font-weight: 700; }
   .m-noche #celebraciones { background: rgba(255,255,255,.06); }
-  .concel #hora { font-size: 23vh; margin: .6vh 0 .6vh -.5vh; }
-  .concel #dia { font-size: 7.5vh; }
-  .concel #fecha { font-size: 4.8vh; }
-  .concel #tiempo { margin-top: 1.4vh; }
-  .concel.conimportante #hora { font-size: 18vh; }
-  .concel.conimportante #dia { font-size: 6vh; }
-  .concel.conimportante #fecha { font-size: 4vh; }
-  .concel.conimportante #momento { font-size: 4vh; }
-  .concel.conimportante #icono { width: 6vh; height: 6vh; }
-  .concel.conimportante #tiempo { font-size: 3.8vh; margin-top: .8vh; }
-  .concel.conimportante #consejo { font-size: 3.2vh; }
   .concel.conimportante #celebraciones { padding: 1vh 1.4vw; }
   .concel.conimportante #celTitulo { font-size: 2.8vh; margin-bottom: .3vh; }
   .concel.conimportante .cel { font-size: 3.3vh; margin-bottom: .1vh; }
@@ -122,6 +111,34 @@
     #tiempo, #consejo, .aviso, .tranquilo, #fotoNombre { font-size: 4.5vw; }
     .aviso { width: 100%; }
   }
+
+  /* Diseño: agenda a la izquierda bajo el tiempo; foto, celebraciones y mañana a la derecha */
+  #hora { font-size: 19vh; margin: .4vh 0 .4vh -.5vh; }
+  #dia { font-size: 7vh; }
+  #fecha { font-size: 4.6vh; }
+  #tiempo { font-size: 4.2vh; margin-top: 1.2vh; }
+  #consejo { font-size: 3.4vh; }
+  .conimportante #hora { font-size: 15vh; margin: .2vh 0 .2vh -.4vh; }
+  .conimportante #dia { font-size: 6vh; }
+  .conimportante #fecha { font-size: 4vh; }
+  .conimportante #momento { font-size: 4.2vh; }
+  .conimportante #icono { width: 6vh; height: 6vh; }
+  .conimportante #tiempo { font-size: 3.8vh; margin-top: .8vh; }
+  .conimportante #consejo { font-size: 3.2vh; }
+  #izq #abajo { -webkit-flex: 1 1 auto; flex: 1 1 auto; height: auto; min-height: 0; margin-top: 2.4vh; }
+  #izq .aviso .t { -webkit-line-clamp: 2; }
+  #der #celebraciones { margin-top: 1.6vh; }
+  .sinfotos:not(.concel):not(.conmanana) #der { display: none; }
+  #der { -webkit-flex: 0 0 37vw; flex: 0 0 37vw; width: 37vw; }
+  #reloj { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  #fechaBloque { margin-left: 2.4vw; min-width: 0; }
+  #fecha { line-height: 1.15; }
+  #hora { font-size: 20vh; }
+  .conimportante #hora { font-size: 17vh; }
+  #dia { font-size: 6.4vh; }
+  .conimportante #dia { font-size: 5.6vh; }
+  #fecha { font-size: 4.2vh; }
+  .conimportante #fecha { font-size: 3.8vh; }
 </style>
 </head>
 <body class="m-manana">
@@ -129,20 +146,18 @@
   <div id="arriba">
     <div id="izq">
       <div id="momento"><span id="icono"></span><span id="momentoTxt"></span></div>
-      <div id="hora"></div>
-      <div id="dia"></div>
-      <div id="fecha"></div>
+      <div id="reloj"><div id="hora"></div><div id="fechaBloque"><div id="dia"></div><div id="fecha"></div></div></div>
       <div id="tiempo"></div>
       <div id="consejo"></div>
-      <div id="celebraciones"><div id="celTitulo"></div><div id="celLista"></div></div>
-    </div>
-    <div id="der">
-      <div id="fotoCaja"><img id="foto" alt=""><div id="fotoVacia"></div></div>
-      <div id="fotoNombre"></div>
       <div id="abajo">
         <div id="hoyTitulo"></div>
         <div id="avisos"></div>
       </div>
+    </div>
+    <div id="der">
+      <div id="fotoCaja"><img id="foto" alt=""><div id="fotoVacia"></div></div>
+      <div id="fotoNombre"></div>
+      <div id="celebraciones"><div id="celTitulo"></div><div id="celLista"></div></div>
       <div id="manana">
         <div id="mananaTitulo"></div>
         <div id="mananaAvisos"></div>
@@ -438,9 +453,8 @@ function pintarAvisos() {
 
   // Cuántos caben: depende de si hay foto y de si hay avisos para mañana.
   var hayFoto = !!(fotos && fotos.length), hayManana = manana.length > 0;
-  var maximo = hayFoto ? (hayManana ? 2 : 3) : (hayManana ? 3 : 4);
-  if (importante && hayFoto) maximo = Math.max(1, maximo - 1);
-  manana = manana.slice(0, hayFoto ? 1 : 2);
+  var maximo = importante ? 3 : 4;
+  manana = manana.slice(0, (hayFoto && celebraciones.length) ? 1 : 2);
   while (lista.length > maximo) {
     var quitado = false;
     for (var q = 0; q < lista.length; q++) { if (lista[q].pasado) { lista.splice(q, 1); quitado = true; break; } }
@@ -466,6 +480,9 @@ function pintarAvisos() {
   var html = '';
   for (i = 0; i < lista.length; i++) html += filaAviso(lista[i]);
   $('avisos').innerHTML = lista.length ? html : '<div class="tranquilo">' + escapar(L.tranquilo) + '</div>';
+  // Si no caben todas, se quitan las más lejanas para que nunca se corte una tarea.
+  var cont = $('avisos'), caja = $('abajo');
+  while (cont.children.length > 1 && caja.scrollHeight > caja.clientHeight + 2) cont.removeChild(cont.lastChild);
 
   document.body.className = document.body.className.replace(/\s*conmanana/g, '') + (hayManana ? ' conmanana' : '');
   $('manana').className = hayManana ? 'visible' : '';
